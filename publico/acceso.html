@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Consultorio Digital - Acceso</title>
+  <link rel="stylesheet" href="/css/estilos.css">
+</head>
+<body>
+  <main class="tarjeta">
+    <h1>Consultorio Digital</h1>
+    <p class="subtitulo">Ingrese sus credenciales para continuar</p>
+
+    <form id="formAcceso" method="post" action="/auth/acceso" autocomplete="off">
+      <label for="usuario">Usuario</label>
+      <input type="text" id="usuario" name="usuario" maxlength="50" required>
+
+      <label for="clave">Clave</label>
+      <input type="password" id="clave" name="clave" maxlength="64" required>
+
+      <button type="submit">Ingresar</button>
+    </form>
+  </main>
+</body>
+</html>
