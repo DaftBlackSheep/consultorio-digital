@@ -1,0 +1,18 @@
+-- Esquema de la base de datos del modulo de acceso al consultorio
+-- Asignatura: Control de Versiones de Software y Seguridad Web
+
+CREATE DATABASE IF NOT EXISTS consultorio_digital
+  CHARACTER SET utf8mb4;
+
+USE consultorio_digital;
+
+CREATE TABLE IF NOT EXISTS usuarios (
+  id            INT AUTO_INCREMENT PRIMARY KEY,
+  usuario       VARCHAR(50)  NOT NULL UNIQUE,
+  clave         VARCHAR(100) NOT NULL,
+  telefono      VARCHAR(15)  NOT NULL,
+  nombres       VARCHAR(100) NOT NULL,
+  rol           ENUM('paciente','medico','recepcion','administrador') NOT NULL DEFAULT 'paciente',
+  activo        TINYINT(1)   NOT NULL DEFAULT 1,
+  creado_en     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP
+);

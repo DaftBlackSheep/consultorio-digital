@@ -11,7 +11,7 @@
     <h1>Consultorio Digital</h1>
     <p class="subtitulo">Ingrese sus credenciales para continuar</p>
 
-    <form id="formAcceso" method="post" action="/auth/acceso" autocomplete="off">
+    <form id="formAcceso" autocomplete="off">
       <label for="usuario">Usuario</label>
       <input type="text" id="usuario" name="usuario" maxlength="50" required>
 
@@ -20,6 +20,35 @@
 
       <button type="submit">Ingresar</button>
     </form>
+
+    <p id="mensaje" class="mensaje" role="alert"></p>
   </main>
+
+  <script>
+    const form = document.getElementById('formAcceso');
+    const mensaje = document.getElementById('mensaje');
+
+    form.addEventListener('submit', async (evento) => {
+      evento.preventDefault();
+      mensaje.textContent = '';
+
+      const respuesta = await fetch('/auth/acceso', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          usuario: document.getElementById('usuario').value,
+          clave: document.getElementById('clave').value
+        })
+      });
+
+      const datos = await respuesta.json();
+
+      if (datos.ok) {
+        mensaje.textContent = 'Ingreso correcto.';
+      } else {
+        mensaje.textContent = datos.mensaje;
+      }
+    });
+  </script>
 </body>
 </html>
