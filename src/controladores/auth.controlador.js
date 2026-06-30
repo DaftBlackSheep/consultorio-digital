@@ -1,9 +1,10 @@
+const bcrypt = require('bcrypt');
 const pool = require('../config/basedatos');
 
 /**
  * Primer factor: usuario y clave.
- * Ahora la consulta usa marcadores para que la base de datos trate lo que
- * escribe el usuario como un valor y no como parte de la instruccion.
+ * La consulta trae la version cifrada (clave_hash) y bcrypt hace la
+ * comparacion contra lo que ingreso el usuario.
  */
 async function iniciarAcceso(req, res) {
   const usuario = (req.body.usuario || '').trim();
@@ -14,13 +15,17 @@ async function iniciarAcceso(req, res) {
   }
 
   const [filas] = await pool.query(
-    'SELECT id, usuario, clave, nombres, rol, activo FROM usuarios WHERE usuario = ?',
+    'SELECT id, usuario, clave_hash, nombres, rol, activo FROM usuarios WHERE usuario = ?',
     [usuario]
   );
 
   const encontrado = filas[0];
 
-  if (!encontrado || !encontrado.activo || encontrado.clave !== clave) {
+  // Un solo mensaje generico para los dos casos (usuario que no existe y
+  // clave incorrecta) para no dejar averiguar cuales usuarios estan
+  // registrados.
+  if (!encontrado || !encontrado.activo ||
+      !(await bcrypt.compare(clave, encontrado.clave_hash))) {
     return res.status(401).json({ ok: false, mensaje: 'Usuario o clave incorrectos.' });
   }
 
