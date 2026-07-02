@@ -1,6 +1,6 @@
 {
   "name": "consultorio-digital",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Modulo de acceso al portal de historias clinicas y agenda de un consultorio",
   "main": "src/servidor.js",
   "scripts": {
@@ -9,6 +9,7 @@
   "author": "David Echeverria",
   "license": "MIT",
   "dependencies": {
+    "bcrypt": "^5.1.1",
     "dotenv": "^16.4.5",
     "express": "^4.19.2",
     "express-session": "^1.18.0",

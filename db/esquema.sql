@@ -9,7 +9,7 @@ USE consultorio_digital;
 CREATE TABLE IF NOT EXISTS usuarios (
   id            INT AUTO_INCREMENT PRIMARY KEY,
   usuario       VARCHAR(50)  NOT NULL UNIQUE,
-  clave         VARCHAR(100) NOT NULL,
+  clave_hash    VARCHAR(72)  NOT NULL,
   telefono      VARCHAR(15)  NOT NULL,
   nombres       VARCHAR(100) NOT NULL,
   rol           ENUM('paciente','medico','recepcion','administrador') NOT NULL DEFAULT 'paciente',
