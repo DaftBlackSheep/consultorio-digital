@@ -1,10 +1,16 @@
 const bcrypt = require('bcrypt');
 const pool = require('../config/basedatos');
 
+async function anotarEnBitacora(usuario, resultado, ip) {
+  await pool.query(
+    'INSERT INTO bitacora_accesos (usuario, resultado, ip) VALUES (?, ?, ?)',
+    [usuario, resultado, ip]
+  );
+}
+
 /**
  * Primer factor: usuario y clave.
- * El middleware limitarIntentos se ocupa de bloquear la cuenta cuando
- * se pasa el umbral de fallos.
+ * Cada intento queda registrado en la bitacora con el resultado y la IP.
  */
 async function iniciarAcceso(req, res) {
   const usuario = (req.body.usuario || '').trim();
@@ -24,10 +30,12 @@ async function iniciarAcceso(req, res) {
   if (!encontrado || !encontrado.activo ||
       !(await bcrypt.compare(clave, encontrado.clave_hash))) {
     req.registrarFallo();
+    await anotarEnBitacora(usuario, 'credenciales_invalidas', req.ip);
     return res.status(401).json({ ok: false, mensaje: 'Usuario o clave incorrectos.' });
   }
 
   req.limpiarFallos();
+  await anotarEnBitacora(usuario, 'acceso_concedido', req.ip);
 
   res.json({ ok: true, usuario: {
     id: encontrado.id, usuario: encontrado.usuario,

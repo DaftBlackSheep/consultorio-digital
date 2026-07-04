@@ -16,3 +16,11 @@ CREATE TABLE IF NOT EXISTS usuarios (
   activo        TINYINT(1)   NOT NULL DEFAULT 1,
   creado_en     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+
+CREATE TABLE IF NOT EXISTS bitacora_accesos (
+  id            INT AUTO_INCREMENT PRIMARY KEY,
+  usuario       VARCHAR(50)  NOT NULL,
+  resultado     VARCHAR(40)  NOT NULL,
+  ip            VARCHAR(45),
+  fecha         DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
