@@ -44,7 +44,8 @@
       const datos = await respuesta.json();
 
       if (datos.ok) {
-        mensaje.textContent = 'Ingreso correcto.';
+        sessionStorage.setItem('avisoCodigo', datos.mensaje);
+        window.location.href = datos.siguiente;
       } else {
         mensaje.textContent = datos.mensaje;
       }

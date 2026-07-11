@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Consultorio Digital - Verificacion</title>
+  <link rel="stylesheet" href="/css/estilos.css">
+</head>
+<body>
+  <main class="tarjeta">
+    <h1>Verificacion en dos pasos</h1>
+    <p class="subtitulo" id="aviso">Ingrese el codigo que recibio en su telefono.</p>
+
+    <form id="formCodigo" autocomplete="off">
+      <label for="codigo">Codigo de 6 digitos</label>
+      <input type="text" id="codigo" name="codigo" inputmode="numeric"
+             pattern="[0-9]{6}" maxlength="6" required>
+
+      <button type="submit">Verificar</button>
+    </form>
+
+    <button id="btnReenviar" class="secundario">Reenviar codigo</button>
+    <p id="mensaje" class="mensaje" role="alert"></p>
+  </main>
+
+  <script>
+    const aviso = document.getElementById('aviso');
+    const mensaje = document.getElementById('mensaje');
+
+    const avisoGuardado = sessionStorage.getItem('avisoCodigo');
+    if (avisoGuardado) aviso.textContent = avisoGuardado;
+
+    document.getElementById('formCodigo').addEventListener('submit', async (evento) => {
+      evento.preventDefault();
+      mensaje.textContent = '';
+
+      const respuesta = await fetch('/auth/verificar-codigo', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ codigo: document.getElementById('codigo').value })
+      });
+
+      const datos = await respuesta.json();
+
+      if (datos.ok) {
+        sessionStorage.removeItem('avisoCodigo');
+        window.location.href = datos.siguiente;
+      } else {
+        mensaje.textContent = datos.mensaje;
+      }
+    });
+
+    document.getElementById('btnReenviar').addEventListener('click', async () => {
+      const respuesta = await fetch('/auth/reenviar-codigo', { method: 'POST' });
+      const datos = await respuesta.json();
+      mensaje.textContent = datos.mensaje;
+    });
+  </script>
+</body>
+</html>
