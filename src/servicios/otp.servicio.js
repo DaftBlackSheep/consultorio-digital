@@ -7,21 +7,15 @@ const MAX_INTENTOS_CODIGO = 3;
 
 /**
  * Genera un codigo de 6 digitos con el generador criptografico de Node.
- * No se usa Math.random porque su salida es predecible.
  */
 function generarCodigo() {
   return crypto.randomInt(100000, 1000000).toString();
 }
 
-/**
- * Crea un codigo nuevo para el usuario, guarda unicamente su hash y devuelve
- * el codigo en claro para que el servicio de SMS lo envie.
- */
 async function crearCodigo(usuarioId) {
   const codigo = generarCodigo();
   const codigoHash = await bcrypt.hash(codigo, 10);
 
-  // Se invalidan los codigos anteriores que no hayan sido usados.
   await pool.query(
     'UPDATE codigos_verificacion SET usado = 1 WHERE usuario_id = ? AND usado = 0',
     [usuarioId]
@@ -36,9 +30,14 @@ async function crearCodigo(usuarioId) {
 }
 
 /**
- * Verifica el codigo ingresado por el usuario.
- * Devuelve { valido, motivo }.
+ * Se saco el calculo de vigencia a una funcion propia para que el
+ * verificador quede mas corto.
  */
+function estaExpirado(creadoEn) {
+  const transcurrido = Date.now() - new Date(creadoEn).getTime();
+  return transcurrido > MINUTOS_VIGENCIA;
+}
+
 async function verificarCodigo(usuarioId, codigoIngresado) {
   const [filas] = await pool.query(
     `SELECT id, codigo_hash, creado_en, intentos
@@ -55,13 +54,7 @@ async function verificarCodigo(usuarioId, codigoIngresado) {
 
   const registro = filas[0];
 
-  // Vigencia del codigo: se convierte MINUTOS_VIGENCIA a milisegundos para
-  // compararlo contra la resta de fechas, que siempre devuelve milisegundos.
-  const creado = new Date(registro.creado_en).getTime();
-  const milisegundosTranscurridos = Date.now() - creado;
-  const expirado = milisegundosTranscurridos > MINUTOS_VIGENCIA * 60 * 1000;
-
-  if (expirado) {
+  if (estaExpirado(registro.creado_en)) {
     await pool.query('UPDATE codigos_verificacion SET usado = 1 WHERE id = ?', [registro.id]);
     return { valido: false, motivo: 'El codigo expiro. Solicite uno nuevo.' };
   }
