@@ -3,6 +3,7 @@ const bcrypt = require('bcrypt');
 const pool = require('../config/basedatos');
 
 const MINUTOS_VIGENCIA = Number(process.env.OTP_MINUTOS_VIGENCIA || 5);
+const MILISEGUNDOS_VIGENCIA = MINUTOS_VIGENCIA * 60 * 1000;
 const MAX_INTENTOS_CODIGO = 3;
 
 /**
@@ -15,7 +16,7 @@ function generarCodigo() {
 
 /**
  * Crea un codigo nuevo para el usuario, guarda unicamente su hash y devuelve
- * el codigo en claro para que el servicio de SMS lo envie.
+ * el codigo en claro para que el servicio de SMS lo envie al telefono.
  */
 async function crearCodigo(usuarioId) {
   const codigo = generarCodigo();
@@ -33,6 +34,17 @@ async function crearCodigo(usuarioId) {
   );
 
   return codigo;
+}
+
+/**
+ * Compara siempre milisegundos contra milisegundos.
+ * El nombre de las constantes lleva la unidad para no repetir el error del
+ * incidente RRV-2026-001, donde se comparo una resta en milisegundos contra
+ * un valor expresado en minutos.
+ */
+function estaExpirado(creadoEn) {
+  const milisegundosTranscurridos = Date.now() - new Date(creadoEn).getTime();
+  return milisegundosTranscurridos > MILISEGUNDOS_VIGENCIA;
 }
 
 /**
@@ -55,13 +67,7 @@ async function verificarCodigo(usuarioId, codigoIngresado) {
 
   const registro = filas[0];
 
-  // Vigencia del codigo: se convierte MINUTOS_VIGENCIA a milisegundos para
-  // compararlo contra la resta de fechas, que siempre devuelve milisegundos.
-  const creado = new Date(registro.creado_en).getTime();
-  const milisegundosTranscurridos = Date.now() - creado;
-  const expirado = milisegundosTranscurridos > MINUTOS_VIGENCIA * 60 * 1000;
-
-  if (expirado) {
+  if (estaExpirado(registro.creado_en)) {
     await pool.query('UPDATE codigos_verificacion SET usado = 1 WHERE id = ?', [registro.id]);
     return { valido: false, motivo: 'El codigo expiro. Solicite uno nuevo.' };
   }
@@ -81,6 +87,7 @@ async function verificarCodigo(usuarioId, codigoIngresado) {
     return { valido: false, motivo: 'El codigo ingresado no es correcto.' };
   }
 
+  // Solo se marca como usado cuando la comparacion fue exitosa.
   await pool.query('UPDATE codigos_verificacion SET usado = 1 WHERE id = ?', [registro.id]);
   return { valido: true };
 }
